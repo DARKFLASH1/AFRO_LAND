@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" role="img" aria-label="Illustration de remplacement pour une image de pays">
+  <rect width="640" height="420" fill="#1a1f2e"/>
+  <circle cx="320" cy="190" r="112" fill="none" stroke="#ffc97b" stroke-width="10"/>
+  <path d="M208 190h224M320 78c42 34 64 72 64 112s-22 78-64 112c-42-34-64-72-64-112s22-78 64-112Z" fill="none" stroke="#ffc97b" stroke-width="8"/>
+  <path d="M245 118c-38 17-59 45-65 83 35 7 61-4 77-31m138-52c38 17 59 45 65 83-35 7-61-4-77-31M245 262c-38-17-59-45-65-83m215 83c38-17 59-45 65-83" fill="none" stroke="#ffc97b" stroke-width="7" stroke-linecap="round"/>
+  <text x="320" y="365" fill="#ffc97b" font-family="Arial, sans-serif" font-size="25" text-anchor="middle" letter-spacing="3">AFRO_LAND</text>
+</svg>

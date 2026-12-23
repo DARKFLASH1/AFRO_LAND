@@ -35,7 +35,7 @@
     <!-- Bannière avec image principale -->
     <div class="banniere-hero" (click)="openImage(getImagePrincipale())">
       <div class="image-wrapper">
-        <img [src]="getImagePrincipale()" [alt]="pays.name" class="image-banniere" />
+        <img [src]="getImagePrincipale()" [alt]="pays.name" class="image-banniere" (error)="imageErreur($event)" />
         <div class="overlay-gradient"></div>
       </div>
       <div class="info-hero">
@@ -269,7 +269,7 @@
               <div class="timeline-dot"></div>
               <div class="timeline-content">
                 <h3>Figures Historiques</h3>
-                <p>{{ pays.history.historicalFigures.join(', ') }}</p>
+                <p>{{ pays.history.historicalFigures?.join(', ') }}</p>
               </div>
             </div>
           </div>
@@ -311,7 +311,7 @@
           <div class="highlights-grid">
             <div class="highlight-item" *ngFor="let site of pays.highlights; let i = index" (click)="ouvrirModalImage(i)">
               <div class="highlight-img-container">
-                <img [src]="getImageSite(i)" [alt]="getTitreSite(site)" />
+                <img [src]="getImageSite(i)" [alt]="getTitreSite(site)" (error)="imageErreur($event)" />
               </div>
               <div class="highlight-info">
                 <h3>{{ getTitreSite(site) }}</h3>
@@ -332,7 +332,7 @@
         <ion-button fill="clear" class="close-modal-btn" (click)="closeImage()">
           <ion-icon name="close-outline" slot="icon-only" color="light"></ion-icon>
         </ion-button>
-        <img [src]="selectedImage" class="fullscreen-img" />
+        <img [src]="selectedImage" class="fullscreen-img" (error)="imageErreur($event)" />
       </div>
     </ng-template>
   </ion-modal>

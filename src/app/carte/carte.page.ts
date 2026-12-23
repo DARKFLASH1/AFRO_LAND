@@ -14,6 +14,11 @@ export class CartePage implements OnInit, OnDestroy {
   map!: L.Map;
   userMarker?: L.Marker;
   geojsonLayer?: L.GeoJSON;
+  isLocating = false;
+  noticeOpen = false;
+  noticeMessage = '';
+  private hasLoadedTiles = false;
+  private tileErrorShown = false;
 
   // Couleurs par région
   private regionColors: { [key: string]: string } = {
@@ -61,9 +66,20 @@ export class CartePage implements OnInit, OnDestroy {
       maxZoom: 7
     }).setView([2.0, 16.0], 3);
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap'
-    }).addTo(this.map);
+    const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'
+    });
+    tiles.on('tileload', () => {
+      this.hasLoadedTiles = true;
+      this.tileErrorShown = false;
+    });
+    tiles.on('tileerror', () => {
+      if (!this.hasLoadedTiles && !this.tileErrorShown) {
+        this.tileErrorShown = true;
+        this.showNotice('Les fonds de carte ne sont pas disponibles. Vérifiez votre connexion Internet.');
+      }
+    });
+    tiles.addTo(this.map);
 
     this.loadGeoJSON();
     this.addLegend();
@@ -97,7 +113,9 @@ export class CartePage implements OnInit, OnDestroy {
   }
 
   loadGeoJSON() {
+    const map = this.map;
     this.http.get('assets/africa.geojson').subscribe((data: any) => {
+      if (this.map !== map || !map.getContainer().isConnected) return;
       this.geojsonLayer = L.geoJSON(data, {
         style: (feature: any) => {
           const region = this.countryToRegion[feature.properties.name] || 'Inconnu';
@@ -124,7 +142,11 @@ export class CartePage implements OnInit, OnDestroy {
           });
           layer.bindTooltip(feature.properties.name, { sticky: true });
         }
-      }).addTo(this.map);
+      }).addTo(map);
+    }, () => {
+      if (this.map === map && map.getContainer().isConnected) {
+        this.showNotice('Les frontières ne peuvent pas être chargées. Fermez puis rouvrez la carte pour réessayer.');
+      }
     });
   }
 
@@ -132,13 +154,20 @@ export class CartePage implements OnInit, OnDestroy {
     const mapping: { [key: string]: string } = {
       'Algeria': 'algerie', 'Angola': 'angola', 'Benin': 'benin', 'Botswana': 'botswana', 'Burkina Faso': 'burkina', 'Burundi': 'burundi', 'Cameroon': 'cameroun', 'Cape Verde': 'cap-vert', 'Central African Republic': 'centrafrique', 'Chad': 'tchad', 'Comoros': 'comores', 'Congo': 'congo-brazzaville', 'DR Congo': 'congo-kinshasa', 'Djibouti': 'djibouti', 'Egypt': 'egypte', 'Equatorial Guinea': 'guinee-equatoriale', 'Eritrea': 'erythree', 'Ethiopia': 'ethiopie', 'Gabon': 'gabon', 'Gambia': 'gambie', 'Ghana': 'ghana', 'Guinea': 'guinee', 'Guinea-Bissau': 'guinee-bissau', 'Ivory Coast': 'cote-ivoire', 'Kenya': 'kenya', 'Lesotho': 'lesotho', 'Liberia': 'liberia', 'Libya': 'libye', 'Madagascar': 'madagascar', 'Malawi': 'malawi', 'Mali': 'mali', 'Mauritania': 'mauritanie', 'Mauritius': 'maurice', 'Morocco': 'maroc', 'Mozambique': 'mozambique', 'Namibia': 'namibie', 'Niger': 'niger', 'Nigeria': 'nigeria', 'Rwanda': 'rwanda', 'Sao Tome and Principe': 'saotome', 'Senegal': 'senegal', 'Seychelles': 'seychelles', 'Sierra Leone': 'sierra-leone', 'Somalia': 'somalie', 'South Africa': 'afrique-sud', 'South Sudan': 'soudan-du-sud', 'Sudan': 'soudan', 'Swaziland': 'eswatini', 'Tanzania': 'tanzanie', 'Togo': 'togo', 'Tunisia': 'tunisie', 'Uganda': 'ouganda', 'Zambia': 'zambie', 'Zimbabwe': 'zimbabwe', 'Western Sahara': 'maroc'
     };
-    const id = mapping[name] || name.toLowerCase().replace(/ /g, '-');
+    const id = mapping[name];
+    if (!id) {
+      this.showNotice(`${name} ne dispose pas encore d’une fiche dans AFRO_LAND.`);
+      return;
+    }
     this.router.navigate(['/pays', id]);
   }
 
   async locateMe() {
+    if (this.isLocating || !this.map) return;
+    this.isLocating = true;
     try {
       const position = await this.locationService.getCurrentPosition();
+      if (!this.map || !this.map.getContainer().isConnected) return;
       const { latitude, longitude } = position.coords;
       if (this.userMarker) {
         this.userMarker.setLatLng([latitude, longitude]);
@@ -147,7 +176,24 @@ export class CartePage implements OnInit, OnDestroy {
         this.userMarker = L.marker([latitude, longitude], { icon }).addTo(this.map).bindPopup('Vous êtes ici !').openPopup();
       }
       this.map.setView([latitude, longitude], 5);
-    } catch (error) { console.error(error); }
+    } catch (error) {
+      const message = error instanceof Error ? error.message.toLowerCase() : '';
+      if (message.includes('permission') || message.includes('denied') || message.includes('refus')) {
+        this.showNotice('L’accès à votre position est refusé. Autorisez la localisation dans les réglages de l’appareil.');
+      } else if (message.includes('timeout') || message.includes('expired')) {
+        this.showNotice('Votre position n’a pas pu être obtenue à temps. Réessayez dans un endroit mieux couvert.');
+      } else {
+        this.showNotice('Votre position est indisponible. Vérifiez que la localisation est activée, puis réessayez.');
+      }
+    } finally {
+      this.isLocating = false;
+    }
+  }
+
+  private showNotice(message: string) {
+    this.noticeMessage = message;
+    this.noticeOpen = false;
+    setTimeout(() => this.noticeOpen = true, 0);
   }
 
   ngOnDestroy() { if (this.map) this.map.remove(); }

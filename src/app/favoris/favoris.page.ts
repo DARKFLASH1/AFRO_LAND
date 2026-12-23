@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { FavoriteCountry, FavoritesService } from '../services/favorites.service';
 
 @Component({
   selector: 'app-favoris',
@@ -7,23 +8,31 @@ import { Component, OnInit } from '@angular/core';
   standalone: false,
 })
 export class FavorisPage implements OnInit {
-  paysFavoris: any[] = [];
+  paysFavoris: FavoriteCountry[] = [];
+
+  constructor(private favoritesService: FavoritesService) { }
 
   ngOnInit() {
     this.chargerFavoris();
   }
 
+  ionViewWillEnter() {
+    this.chargerFavoris();
+  }
+
   chargerFavoris() {
-    try {
-      this.paysFavoris = JSON.parse(localStorage.getItem('favoris') || '[]');
-    } catch (error) {
-      console.error('Erreur lors du chargement des favoris:', error);
-      this.paysFavoris = [];
-    }
+    this.paysFavoris = this.favoritesService.getAll();
   }
 
   supprimerFavori(paysId: string) {
-    this.paysFavoris = this.paysFavoris.filter(pays => pays.id !== paysId);
-    localStorage.setItem('favoris', JSON.stringify(this.paysFavoris));
+    this.favoritesService.remove(paysId);
+    this.chargerFavoris();
+  }
+
+  imageErreur(event: Event) {
+    const image = event.target as HTMLImageElement;
+    if (image.dataset['fallbackApplied'] === 'true') return;
+    image.dataset['fallbackApplied'] = 'true';
+    image.src = 'assets/images/pays-placeholder.svg';
   }
 }

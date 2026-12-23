@@ -5,8 +5,9 @@
     </ion-buttons>
     <ion-title class="header-title">Carte de l'Afrique</ion-title>
     <ion-buttons slot="end">
-      <ion-button (click)="locateMe()">
-        <ion-icon name="locate-outline" slot="icon-only"></ion-icon>
+      <ion-button (click)="locateMe()" [disabled]="isLocating" aria-label="Me localiser">
+        <ion-spinner *ngIf="isLocating" name="crescent"></ion-spinner>
+        <ion-icon *ngIf="!isLocating" name="locate-outline" slot="icon-only"></ion-icon>
       </ion-button>
     </ion-buttons>
   </ion-toolbar>
@@ -14,4 +15,15 @@
 
 <ion-content>
   <div id="mapId" style="height: 100%; width: 100%;"></div>
+  <div class="map-network-note" role="note">
+    <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+    <span>Les fonds de carte nécessitent une connexion Internet.</span>
+  </div>
+  <ion-toast
+    [isOpen]="noticeOpen"
+    [message]="noticeMessage"
+    [duration]="5000"
+    position="bottom"
+    (didDismiss)="noticeOpen = false">
+  </ion-toast>
 </ion-content>
