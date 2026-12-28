@@ -44,10 +44,6 @@ const routes: Routes = [
     loadChildren: () => import('./pays/pays.module').then( m => m.PaysPageModule)
   },
   {
-    path: 'profil',
-    loadChildren: () => import('./profil/profil.module').then( m => m.ProfilPageModule)
-  },
-  {
     path: 'favoris',
     loadChildren: () => import('./favoris/favoris.module').then( m => m.FavorisPageModule)
   },
